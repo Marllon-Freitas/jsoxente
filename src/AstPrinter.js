@@ -33,6 +33,18 @@ class AstPrinter {
     return this.parenthesize("?:", expr.condition, expr.thenBranch, expr.elseBranch);
   }
 
+  visitVariableExpr(expr) {
+    return expr.name.lexeme;
+  }
+
+  visitAssignExpr(expr) {
+    return this.parenthesize(`= ${expr.name.lexeme}`, expr.value);
+  }
+
+  visitCallExpr(expr) {
+    return this.parenthesize("call", expr.callee, ...expr.arguments);
+  }
+
   /**
    * A helper method to wrap an expression and its parts in parentheses.
    * @private

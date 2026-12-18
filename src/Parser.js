@@ -29,16 +29,15 @@ class ParseError extends Error {}
   varDecl        → "var" IDENTIFIER ( "=" expression )? ";" ;
   exprStmt       → expression ";" ;
   printStmt      → "print" expression ";" ;
-  returnStmt     → "return" expression? ";" ; // <-- NOVO
+  returnStmt     → "return" expression? ";" ;
   block          → "{" declaration* "}" ;
   ifStmt         → "if" "(" expression ")" statement ( "else" statement )? ;
   whileStmt      → "while" "(" expression ")" statement ;
   forStmt        → "for" "(" ( varDecl | exprStmt | ";" ) expression? ";" expression? ")" statement ;
-  breakStmt      → "break" ";" ;
+  breakStmt      → "break" ";" ;   // only valid inside a loop of the current function
 
   expression     → assignment ;
-  assignment     → IDENTIFIER "=" assignment | comma ;
-  comma          → ternary ( ( "," ) ternary )* ;
+  assignment     → IDENTIFIER "=" assignment | ternary ;
   ternary        → equality ( "?" expression ":" ternary )? ;
   equality       → comparison ( ( "!=" | "==" ) comparison )* ;
   comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
@@ -114,8 +113,16 @@ class Parser {
     this.consume(TokenType.RIGHT_PAREN, "Expect ')' after parameters.");
     
     this.consume(TokenType.LEFT_BRACE, `Expect '{' before ${kind} body.`);
-    const body = this.block();
-    
+
+    const enclosingLoopDepth = this.loopDepth;
+    this.loopDepth = 0;
+    let body;
+    try {
+      body = this.block();
+    } finally {
+      this.loopDepth = enclosingLoopDepth;
+    }
+
     return new Stmt.Function(name, parameters, body);
   }
 
@@ -167,6 +174,14 @@ class Parser {
 
   forStatement() {
     this.loopDepth++;
+    try {
+      return this.forStatementBody();
+    } finally {
+      this.loopDepth--;
+    }
+  }
+
+  forStatementBody() {
     this.consume(TokenType.LEFT_PAREN, "Expect '(' after 'for'.");
 
     let initializer;
@@ -205,20 +220,21 @@ class Parser {
     if (initializer !== null) {
       body = new Stmt.Block([initializer, body]);
     }
-    
-    this.loopDepth--;
+
     return body;
   }
 
   whileStatement() {
     this.loopDepth++;
-    this.consume(TokenType.LEFT_PAREN, "Expect '(' after 'while'.");
-    const condition = this.expression();
-    this.consume(TokenType.RIGHT_PAREN, "Expect ')' after condition.");
-    const body = this.statement();
-
-    this.loopDepth--;
-    return new Stmt.While(condition, body);
+    try {
+      this.consume(TokenType.LEFT_PAREN, "Expect '(' after 'while'.");
+      const condition = this.expression();
+      this.consume(TokenType.RIGHT_PAREN, "Expect ')' after condition.");
+      const body = this.statement();
+      return new Stmt.While(condition, body);
+    } finally {
+      this.loopDepth--;
+    }
   }
 
   block() {
@@ -272,16 +288,6 @@ class Parser {
       this.error(equals, "Invalid assignment target.");
     }
 
-    return expr;
-  }
-
-  comma() {
-    let expr = this.assignment(); 
-    while (this.match(TokenType.COMMA)) {
-      const operator = this.previous();
-      const right = this.assignment();
-      expr = new Expr.Binary(expr, operator, right);
-    }
     return expr;
   }
 
@@ -477,8 +483,9 @@ class Parser {
         case TokenType.FOR: 
         case TokenType.IF: 
         case TokenType.WHILE:
-        case TokenType.PRINT: 
+        case TokenType.PRINT:
         case TokenType.RETURN:
+        case TokenType.BREAK:
           return;
       }
       this.advance();

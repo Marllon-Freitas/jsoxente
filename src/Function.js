@@ -1,7 +1,8 @@
 const Environment = require('./Environment');
 const Callable = require('./Callable');
-const Interpreter = require('./Interpreter');
 const Return = require('./Return');
+// Note: don't require('./Interpreter') here. Interpreter already requires
+// this file, and the cycle would hand us a half-initialized module object.
 
 /**
  * The runtime representation of a user-defined function.

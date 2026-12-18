@@ -7,7 +7,8 @@ const Function = require('./Function');
 const Return = require('./Return');
 
 /**
- * This is used just to report a break statement that is not inside a loop.
+ * Thrown by a `break` statement and caught by the nearest enclosing while loop.
+ * The parser guarantees every `break` has such a loop in the same function.
  */
 class BreakInterrupt extends Error {}
 
@@ -144,7 +145,17 @@ class Interpreter {
       throw new RuntimeError(expr.paren, `Expected ${callee.arity()} arguments but got ${args.length}.`);
     }
 
-    return callee.call(this, args);
+    // Oxente calls are JS calls (tree-walking), so deep Oxente recursion
+    // exhausts V8's native stack and throws a RangeError. We translate it
+    // into a normal Oxente runtime error pointing at the call site.
+    try {
+      return callee.call(this, args);
+    } catch (error) {
+      if (error instanceof RangeError) {
+        throw new RuntimeError(expr.paren, "Stack overflow.");
+      }
+      throw error;
+    }
   }
   
   // Expression evaluation methods:
@@ -278,11 +289,10 @@ class Interpreter {
   stringify(object) {
     if (object === null) return "nil";
     if (typeof object === 'number') {
-      let text = String(object);
-      if (text.endsWith(".0")) {
-        text = text.substring(0, text.length - 2);
-      }
-      return text;
+      // String(2.0) is already "2" in JS (unlike Java's Double), but
+      // String(-0) is "0", so -0 needs special handling to match jlox.
+      if (Object.is(object, -0)) return "-0";
+      return String(object);
     }
     return String(object);
   }

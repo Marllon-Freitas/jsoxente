@@ -27,15 +27,17 @@ function main() {
 }
 
 function runFile(path) {
+  let source;
   try {
-    const source = fs.readFileSync(path, 'utf8');
-    run(source);
-    if (hadError) process.exit(65);
-    if (hadRuntimeError) process.exit(70);
+    source = fs.readFileSync(path, 'utf8');
   } catch (error) {
-    console.error(`Error reading file: ${path}`);
+    console.error(`Error reading file: ${path} (${error.code || error.message})`);
     process.exit(74);
   }
+
+  run(source);
+  if (hadError) process.exit(65);
+  if (hadRuntimeError) process.exit(70);
 }
 
 function runPrompt() {
@@ -69,16 +71,22 @@ function run(source) {
   const tokens = scanner.scanTokens();
 
   const parser = new Parser(tokens, error);
-  const expression = parser.parse();
-  
+  const statements = parser.parse();
+
   if (hadError) return;
 
-  interpreter.interpret(expression);
+  interpreter.interpret(statements);
 }
 
-function error(line, message) {
-  if (line instanceof Token) {
-    const token = line;
+/**
+ * Reports a compile-time error. The Scanner passes a line number; the Parser
+ * passes the offending Token.
+ * @param {number | Token} lineOrToken
+ * @param {string} message
+ */
+function error(lineOrToken, message) {
+  if (lineOrToken instanceof Token) {
+    const token = lineOrToken;
     if (token.type === TokenType.EOF) {
       report(token.line, " at end", message);
     } else {
