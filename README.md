@@ -15,6 +15,30 @@ The current implementation includes:
 * A **Scanner (Lexer)** that breaks the source code into a stream of tokens.
 * A **Parser** that builds an **Abstract Syntax Tree (AST)**, correctly handling precedence and error recovery.
 * An **Interpreter** that walks the AST to execute statements and evaluate expressions, managing state across nested scopes.
+* **Functions** with closures, `return`, and a native `clock()`.
+
+Not implemented yet: logical operators `and` / `or` (ch. 9), the variable **Resolver** (ch. 11), **classes** (ch. 12) and **inheritance** (ch. 13).
+
+## Running
+
+```bash
+asdf install          # uses the Node version in .tool-versions
+npm start             # REPL
+node src/Oxente.js examples/fib_and_counter.oxe
+npm test              # runs every tests/**/*.oxe
+```
+
+## Tests
+
+Each `.oxe` file in `tests/` describes its own expected behaviour in comments:
+
+```
+print 1 + 2;   // expect: 3
+print @;       // error: [line 2] Error: Unexpected character.
+print -"a";    // runtime error: Operand must be a number.
+```
+
+`// expect:` lines are matched in order against stdout; `// error:` lines must appear in stderr (exit code 65); `// runtime error:` must appear in stderr with the line of the annotation (exit code 70). Run a subset with `node tests/run.js functions`.
 
 ## 📚 Primary Source
 
