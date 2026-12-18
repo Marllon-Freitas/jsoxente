@@ -1,0 +1,8 @@
+/* block
+   comment */
+print "multi
+line"; // expect: multi
+// expect: line
+print 1.5; // expect: 1.5
+print -0; // expect: -0
+print 10 / 4; // expect: 2.5

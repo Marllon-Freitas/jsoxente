@@ -1,0 +1,8 @@
+// A function body is a new "loop context": a break there can't reach
+// the loop that surrounds the function declaration.
+while (true) {
+  fun g() {
+    break; // error: [line 5] Error at 'break': Must be inside a loop to use 'break'.
+  }
+  break;
+}

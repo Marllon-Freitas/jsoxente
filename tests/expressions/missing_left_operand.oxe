@@ -1,0 +1,1 @@
+print * 2; // error: [line 1] Error at '*': Missing left-hand operand.

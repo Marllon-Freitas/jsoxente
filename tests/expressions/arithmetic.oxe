@@ -1,0 +1,13 @@
+print 1 + 2 * 3; // expect: 7
+print (1 + 2) * 3; // expect: 9
+print "a" + "b"; // expect: ab
+print "n=" + 1; // expect: n=1
+print !nil; // expect: true
+print 1 == 1.0; // expect: true
+print nil == false; // expect: false
+
+var a = 1;
+var b;
+a = b = 5;
+print a; // expect: 5
+print b; // expect: 5

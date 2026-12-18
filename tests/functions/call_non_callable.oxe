@@ -1,0 +1,1 @@
+"not a function"(); // runtime error: Can only call functions and classes.

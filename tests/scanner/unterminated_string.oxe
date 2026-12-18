@@ -1,0 +1,5 @@
+// The error is reported on the line where the file ended (6), and the
+// parser then also complains about the missing expression, just like jlox.
+// error: [line 6] Error: Unterminated string.
+// error: [line 6] Error at end: Expect expression.
+print "oops

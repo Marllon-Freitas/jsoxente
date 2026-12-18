@@ -1,0 +1,3 @@
+print "ok"; // expect: ok
+print nope; // runtime error: Undefined variable 'nope'.
+print "never";

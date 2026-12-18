@@ -2,9 +2,16 @@
   "name": "jsoxente",
   "version": "0.1.0",
   "private": true,
-  "main": "Oxente.js",
+  "main": "src/Oxente.js",
+  "bin": {
+    "oxente": "src/Oxente.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/Oxente.js",
+    "test": "node tests/run.js"
   },
   "keywords": [
     "interpreter",

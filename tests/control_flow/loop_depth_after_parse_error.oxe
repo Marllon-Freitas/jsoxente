@@ -1,0 +1,4 @@
+// The parse error inside the while's condition must not leave the parser
+// thinking it is still inside a loop.
+while (1 +) print 1; // error: [line 3] Error at ')': Expect expression.
+break; // error: [line 4] Error at 'break': Must be inside a loop to use 'break'.
