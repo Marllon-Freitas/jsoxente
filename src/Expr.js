@@ -23,6 +23,9 @@ class Visitor {
   visitAssignExpr(_expr) { throw new Error("Method not implemented."); }
   visitCallExpr(_expr) { throw new Error("Method not implemented."); }
   visitLogicalExpr(_expr) { throw new Error("Method not implemented."); }
+  visitGetExpr(_expr) { throw new Error("Method not implemented."); }
+  visitSetExpr(_expr) { throw new Error("Method not implemented."); }
+  visitThisExpr(_expr) { throw new Error("Method not implemented."); }
 }
 
 /**
@@ -202,7 +205,67 @@ class Logical extends Expr {
   }
 }
 
+/**
+ * Property access.
+ * Ex: breakfast.omelette
+ */
+class Get extends Expr {
+  /**
+   * @param {Expr} object The expression on the left of the dot.
+   * @param {Token} name The property name.
+   */
+  constructor(object, name) {
+    super();
+    this.object = object;
+    this.name = name;
+  }
+
+  accept(visitor) {
+    return visitor.visitGetExpr(this);
+  }
+}
+
+/**
+ * Property assignment. Produced by the parser when it finds `=` after a Get.
+ * Ex: breakfast.omelette = "filling"
+ */
+class Set extends Expr {
+  /**
+   * @param {Expr} object
+   * @param {Token} name
+   * @param {Expr} value
+   */
+  constructor(object, name, value) {
+    super();
+    this.object = object;
+    this.name = name;
+    this.value = value;
+  }
+
+  accept(visitor) {
+    return visitor.visitSetExpr(this);
+  }
+}
+
+/**
+ * The `this` keyword. Resolved like a variable named "this".
+ */
+class This extends Expr {
+  /** @param {Token} keyword */
+  constructor(keyword) {
+    super();
+    this.keyword = keyword;
+  }
+
+  accept(visitor) {
+    return visitor.visitThisExpr(this);
+  }
+}
+
 Expr.Visitor  = Visitor;
+Expr.Get      = Get;
+Expr.Set      = Set;
+Expr.This     = This;
 Expr.Assign   = Assign;
 Expr.Binary   = Binary;
 Expr.Grouping = Grouping;

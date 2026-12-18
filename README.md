@@ -18,8 +18,9 @@ The current implementation includes:
 * **Functions** with closures, `return`, and a native `clock()`.
 * **Logical operators** `and` / `or` with short-circuit evaluation.
 * A **Resolver** pass (static scope resolution) that binds every local variable lexically and reports `var a = a;`, duplicate locals and top-level `return` as compile errors.
+* **Classes** with fields, methods, bound `this` and `init` constructors.
 
-Not implemented yet: **classes** (ch. 12) and **inheritance** (ch. 13).
+Not implemented yet: **inheritance** and `super` (ch. 13).
 
 ## Running
 

@@ -37,6 +37,18 @@ class AstPrinter {
     return this.parenthesize(expr.operator.lexeme, expr.left, expr.right);
   }
 
+  visitGetExpr(expr) {
+    return this.parenthesize(`. ${expr.name.lexeme}`, expr.object);
+  }
+
+  visitSetExpr(expr) {
+    return this.parenthesize(`.= ${expr.name.lexeme}`, expr.object, expr.value);
+  }
+
+  visitThisExpr(_expr) {
+    return "this";
+  }
+
   visitVariableExpr(expr) {
     return expr.name.lexeme;
   }

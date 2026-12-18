@@ -22,6 +22,13 @@
 const FunctionType = Object.freeze({
   NONE: 'NONE',
   FUNCTION: 'FUNCTION',
+  METHOD: 'METHOD',
+  INITIALIZER: 'INITIALIZER',
+});
+
+const ClassType = Object.freeze({
+  NONE: 'NONE',
+  CLASS: 'CLASS',
 });
 
 class Resolver {
@@ -39,6 +46,7 @@ class Resolver {
      */
     this.scopes = [];
     this.currentFunction = FunctionType.NONE;
+    this.currentClass = ClassType.NONE;
   }
 
   /** @param {Stmt[] | Stmt | Expr} target */
@@ -74,6 +82,29 @@ class Resolver {
     this.resolveFunction(stmt, FunctionType.FUNCTION);
   }
 
+  visitClassStmt(stmt) {
+    const enclosingClass = this.currentClass;
+    this.currentClass = ClassType.CLASS;
+
+    this.declare(stmt.name);
+    this.define(stmt.name);
+
+    // An implicit scope holding `this`, wrapping every method. At runtime
+    // Function.bind creates the matching Environment.
+    this.beginScope();
+    this.scopes[this.scopes.length - 1].set("this", true);
+
+    for (const method of stmt.methods) {
+      const type = method.name.lexeme === "init"
+        ? FunctionType.INITIALIZER
+        : FunctionType.METHOD;
+      this.resolveFunction(method, type);
+    }
+
+    this.endScope();
+    this.currentClass = enclosingClass;
+  }
+
   visitExpressionStmt(stmt) {
     this.resolve(stmt.expression);
   }
@@ -92,7 +123,13 @@ class Resolver {
     if (this.currentFunction === FunctionType.NONE) {
       this.errorReporter(stmt.keyword, "Can't return from top-level code.");
     }
-    this.resolve(stmt.value);
+    if (stmt.value !== null) {
+      // A bare `return;` is fine in init (it returns `this`); a value is not.
+      if (this.currentFunction === FunctionType.INITIALIZER) {
+        this.errorReporter(stmt.keyword, "Can't return a value from an initializer.");
+      }
+      this.resolve(stmt.value);
+    }
   }
 
   visitWhileStmt(stmt) {
@@ -115,6 +152,25 @@ class Resolver {
   visitAssignExpr(expr) {
     this.resolve(expr.value);
     this.resolveLocal(expr, expr.name);
+  }
+
+  visitGetExpr(expr) {
+    // Property names are looked up dynamically on the object: only the
+    // object expression is resolved, never the name after the dot.
+    this.resolve(expr.object);
+  }
+
+  visitSetExpr(expr) {
+    this.resolve(expr.value);
+    this.resolve(expr.object);
+  }
+
+  visitThisExpr(expr) {
+    if (this.currentClass === ClassType.NONE) {
+      this.errorReporter(expr.keyword, "Can't use 'this' outside of a class.");
+      return;
+    }
+    this.resolveLocal(expr, expr.keyword);
   }
 
   visitBinaryExpr(expr) {

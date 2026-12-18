@@ -1,0 +1,2 @@
+var n = 1;
+n.field = 2; // runtime error: Only instances have fields.

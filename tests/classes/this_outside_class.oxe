@@ -1,0 +1,5 @@
+print this; // error: [line 1] Error at 'this': Can't use 'this' outside of a class.
+
+fun notAMethod() {
+  print this; // error: [line 4] Error at 'this': Can't use 'this' outside of a class.
+}

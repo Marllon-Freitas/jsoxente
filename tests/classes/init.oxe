@@ -1,0 +1,31 @@
+class Point {
+  init(x, y) {
+    this.x = x;
+    this.y = y;
+  }
+
+  sum() { return this.x + this.y; }
+}
+
+var p = Point(1, 2);
+print p.x; // expect: 1
+print p.sum(); // expect: 3
+
+// Calling init directly re-runs it and returns `this`.
+print p.init(10, 20); // expect: Point instance
+print p.sum(); // expect: 30
+
+// A bare `return;` in init still produces the instance.
+class Early {
+  init(stop) {
+    this.state = "started";
+    if (stop) return;
+    this.state = "finished";
+  }
+}
+print Early(true).state; // expect: started
+print Early(false).state; // expect: finished
+
+// Without init, a class takes no arguments.
+class Empty {}
+Empty(1); // runtime error: Expected 0 arguments but got 1.

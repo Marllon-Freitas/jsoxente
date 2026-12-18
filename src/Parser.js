@@ -9,9 +9,12 @@ class ParseError extends Error {}
 /**
   program        → declaration* EOF ;
 
-  declaration    → funDecl
+  declaration    → classDecl
+                | funDecl
                 | varDecl
                 | statement ;
+
+  classDecl      → "class" IDENTIFIER "{" function* "}" ;
 
   statement      → exprStmt
                 | ifStmt
@@ -37,7 +40,7 @@ class ParseError extends Error {}
   breakStmt      → "break" ";" ;   // only valid inside a loop of the current function
 
   expression     → assignment ;
-  assignment     → IDENTIFIER "=" assignment | ternary ;
+  assignment     → ( call "." )? IDENTIFIER "=" assignment | ternary ;
   ternary        → logic_or ( "?" expression ":" ternary )? ;
   logic_or       → logic_and ( "or" logic_and )* ;
   logic_and      → equality ( "and" equality )* ;
@@ -46,9 +49,9 @@ class ParseError extends Error {}
   term           → factor ( ( "-" | "+" ) factor )* ;
   factor         → unary ( ( "/" | "*" ) unary )* ;
   unary          → ( "!" | "-" ) unary | call ;
-  call           → primary ( "(" arguments? ")" )* ;
+  call           → primary ( "(" arguments? ")" | "." IDENTIFIER )* ;
   arguments      → expression ( "," expression )* ;
-  primary        → NUMBER | STRING | "true" | "false" | "nil"
+  primary        → NUMBER | STRING | "true" | "false" | "nil" | "this"
                 | "(" expression ")" | IDENTIFIER ;
   */
 
@@ -87,6 +90,7 @@ class Parser {
   // Grammar Rule Methods for Statements:
   declaration() {
     try {
+      if (this.match(TokenType.CLASS)) return this.classDeclaration();
       if (this.match(TokenType.FUN)) return this.function("function");
       if (this.match(TokenType.VAR)) return this.varDeclaration();
       return this.statement();
@@ -97,6 +101,20 @@ class Parser {
       }
       throw error;
     }
+  }
+
+  classDeclaration() {
+    const name = this.consume(TokenType.IDENTIFIER, "Expect class name.");
+    this.consume(TokenType.LEFT_BRACE, "Expect '{' before class body.");
+
+    // Methods are written like functions, minus the `fun` keyword.
+    const methods = [];
+    while (!this.check(TokenType.RIGHT_BRACE) && !this.isAtEnd()) {
+      methods.push(this.function("method"));
+    }
+
+    this.consume(TokenType.RIGHT_BRACE, "Expect '}' after class body.");
+    return new Stmt.Class(name, methods);
   }
 
   function(kind) {
@@ -282,9 +300,14 @@ class Parser {
       const equals = this.previous();
       const value = this.assignment();
 
+      // The left side was parsed as an ordinary expression (we couldn't know
+      // it was a target until we saw `=`); now convert it into a target.
       if (expr instanceof Expr.Variable) {
         const name = expr.name;
         return new Expr.Assign(name, value);
+      } else if (expr instanceof Expr.Get) {
+        // a.b.c = v → everything but the last `.c` is evaluated normally.
+        return new Expr.Set(expr.object, expr.name, value);
       }
 
       this.error(equals, "Invalid assignment target.");
@@ -410,6 +433,9 @@ class Parser {
     while (true) {
       if (this.match(TokenType.LEFT_PAREN)) {
         expr = this.finishCall(expr);
+      } else if (this.match(TokenType.DOT)) {
+        const name = this.consume(TokenType.IDENTIFIER, "Expect property name after '.'.");
+        expr = new Expr.Get(expr, name);
       } else {
         break;
       }
@@ -439,6 +465,8 @@ class Parser {
     if (this.match(TokenType.NUMBER, TokenType.STRING)) {
       return new Expr.Literal(this.previous().literal);
     }
+
+    if (this.match(TokenType.THIS)) return new Expr.This(this.previous());
 
     if (this.match(TokenType.IDENTIFIER)) {
       return new Expr.Variable(this.previous());

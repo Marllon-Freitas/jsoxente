@@ -1,0 +1,38 @@
+class Cake {
+  taste() {
+    var adjective = "delicious";
+    print "The " + this.flavor + " cake is " + adjective + "!";
+  }
+}
+
+var cake = Cake();
+cake.flavor = "German chocolate";
+cake.taste(); // expect: The German chocolate cake is delicious!
+
+// A method pulled off an instance stays bound to it.
+var taste = cake.taste;
+cake.flavor = "lemon";
+taste(); // expect: The lemon cake is delicious!
+
+// `this` is captured by closures created inside methods.
+class Thing {
+  getCallback() {
+    fun localFunction() {
+      print this;
+    }
+    return localFunction;
+  }
+}
+var callback = Thing().getCallback();
+callback(); // expect: Thing instance
+
+// Binding happens per access: two instances, two different `this`.
+class Person {
+  sayName() { print this.name; }
+}
+var jane = Person();
+jane.name = "Jane";
+var bill = Person();
+bill.name = "Bill";
+bill.sayName = jane.sayName;
+bill.sayName(); // expect: Jane

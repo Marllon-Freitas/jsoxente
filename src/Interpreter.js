@@ -5,6 +5,8 @@ const Environment = require('./Environment');
 const Callable = require('./Callable');
 const Function = require('./Function');
 const Return = require('./Return');
+const OxenteClass = require('./Class');
+const Instance = require('./Instance');
 
 /**
  * Thrown by a `break` statement and caught by the nearest enclosing while loop.
@@ -74,6 +76,23 @@ class Interpreter {
     const func = new Function(stmt, this.environment);
     this.environment.define(stmt.name.lexeme, func);
     
+    return null;
+  }
+
+  visitClassStmt(stmt) {
+    // Two-step define/assign (like the book) lets methods refer to the class
+    // by name; it also keeps the door open for `super` in chapter 13.
+    this.environment.define(stmt.name.lexeme, null);
+
+    const methods = new Map();
+    for (const method of stmt.methods) {
+      // Methods close over the environment where the class is declared.
+      const func = new Function(method, this.environment, method.name.lexeme === "init");
+      methods.set(method.name.lexeme, func);
+    }
+
+    const klass = new OxenteClass(stmt.name.lexeme, methods);
+    this.environment.assign(stmt.name, klass);
     return null;
   }
 
@@ -262,6 +281,30 @@ class Interpreter {
       case TokenType.EQUAL_EQUAL: return this.isEqual(left, right);
     }
     return null;
+  }
+
+  visitGetExpr(expr) {
+    const object = this.evaluate(expr.object);
+    if (object instanceof Instance) {
+      return object.get(expr.name);
+    }
+    throw new RuntimeError(expr.name, "Only instances have properties.");
+  }
+
+  visitSetExpr(expr) {
+    // Order matters and is observable: object first, then value.
+    const object = this.evaluate(expr.object);
+    if (!(object instanceof Instance)) {
+      throw new RuntimeError(expr.name, "Only instances have fields.");
+    }
+    const value = this.evaluate(expr.value);
+    object.set(expr.name, value);
+    return value;
+  }
+
+  visitThisExpr(expr) {
+    // `this` is resolved exactly like a variable named "this".
+    return this.lookUpVariable(expr.keyword, expr);
   }
 
   visitLogicalExpr(expr) {

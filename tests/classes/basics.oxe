@@ -1,0 +1,36 @@
+class Bagel {
+  eat() {
+    print "Crunch crunch crunch!";
+  }
+}
+
+print Bagel; // expect: Bagel
+var bagel = Bagel();
+print bagel; // expect: Bagel instance
+bagel.eat(); // expect: Crunch crunch crunch!
+
+// Fields are created on first assignment.
+bagel.topping = "cream cheese";
+print bagel.topping; // expect: cream cheese
+
+// Assignment is an expression and chains through properties.
+class Box {}
+var outer = Box();
+outer.inner = Box();
+outer.inner.value = "deep";
+print outer.inner.value; // expect: deep
+print outer.inner.value = "set returns value"; // expect: set returns value
+
+// Fields shadow methods.
+bagel.eat = "now a field";
+print bagel.eat; // expect: now a field
+
+// Classes are values: they can be passed around and called later.
+fun make(klass) { return klass(); }
+print make(Box); // expect: Box instance
+
+// Local classes work too.
+{
+  class Local { hi() { return "local hi"; } }
+  print Local().hi(); // expect: local hi
+}

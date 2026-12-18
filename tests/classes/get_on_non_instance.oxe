@@ -1,0 +1,1 @@
+"str".length; // runtime error: Only instances have properties.

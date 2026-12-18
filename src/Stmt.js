@@ -22,6 +22,7 @@ class Visitor {
   visitBreakStmt(_stmt) { throw new Error("Method not implemented."); }
   visitFunctionStmt(_stmt) { throw new Error("Method not implemented."); }
   visitReturnStmt(_stmt) { throw new Error("Method not implemented."); }
+  visitClassStmt(_stmt) { throw new Error("Method not implemented."); }
 }
 
 /**
@@ -187,7 +188,28 @@ class Var extends Stmt {
   }
 }
 
+/**
+ * Represents a class declaration.
+ * Ex: class Bagel { eat() { print "Crunch"; } }
+ */
+class Class extends Stmt {
+  /**
+   * @param {Token} name The class name.
+   * @param {Function[]} methods Method declarations (Stmt.Function nodes).
+   */
+  constructor(name, methods) {
+    super();
+    this.name = name;
+    this.methods = methods;
+  }
+
+  accept(visitor) {
+    return visitor.visitClassStmt(this);
+  }
+}
+
 Stmt.Visitor = Visitor;
+Stmt.Class = Class;
 Stmt.Block = Block;
 Stmt.Expression = Expression;
 Stmt.Print = Print;
