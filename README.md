@@ -19,6 +19,12 @@ The implementation includes:
 * **Classes** with fields, methods, bound `this` and `init` constructors.
 * **Inheritance** (`class B < A`) with method lookup up the chain and statically bound `super.method()`.
 
+Beyond jlox:
+
+* **Lists**: literals `[1, "two", nil]`, indexing `list[0]` (also on strings), index assignment `list[0] = x`, bounds-checked.
+* **Built-in functions**: `clock()`, `str(v)`, `num(s)`, `len(s | list)`, `input()`, `push(list, v)`, `pop(list)`.
+* **REPL niceties**: the final `;` is optional and bare expressions print their value (`> 1 + 2` → `3`).
+
 ## A taste of Oxente
 
 ```

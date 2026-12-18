@@ -188,6 +188,21 @@ class Resolver {
     this.resolveLocal(expr, expr.keyword);
   }
 
+  visitListLiteralExpr(expr) {
+    for (const element of expr.elements) this.resolve(element);
+  }
+
+  visitIndexExpr(expr) {
+    this.resolve(expr.object);
+    this.resolve(expr.index);
+  }
+
+  visitIndexSetExpr(expr) {
+    this.resolve(expr.object);
+    this.resolve(expr.index);
+    this.resolve(expr.value);
+  }
+
   visitSuperExpr(expr) {
     if (this.currentClass === ClassType.NONE) {
       this.errorReporter(expr.keyword, "Can't use 'super' outside of a class.");

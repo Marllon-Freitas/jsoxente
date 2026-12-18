@@ -51,7 +51,7 @@ function runPrompt() {
   rl.prompt();
 
   rl.on('line', (line) => {
-    run(line);
+    run(line, { repl: true });
     hadError = false;
     hadRuntimeError = false;
     rl.prompt();
@@ -66,12 +66,14 @@ function runPrompt() {
 /**
  * The core function that runs the source code.
  * @param {string} source - The source code to execute.
+ * @param {{ repl?: boolean }} [options] REPL mode: optional final `;` and
+ *   bare expressions echo their value.
  */
-function run(source) {
+function run(source, { repl = false } = {}) {
   const scanner = new Scanner(source, error);
   const tokens = scanner.scanTokens();
 
-  const parser = new Parser(tokens, error);
+  const parser = new Parser(tokens, error, { repl });
   const statements = parser.parse();
 
   // Stop on syntax errors: the AST may be incomplete.
@@ -83,7 +85,7 @@ function run(source) {
   // Stop on resolution errors too: never run code we know is wrong.
   if (hadError) return;
 
-  interpreter.interpret(statements);
+  interpreter.interpret(statements, { echo: repl });
 }
 
 /**

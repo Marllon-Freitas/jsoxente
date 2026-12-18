@@ -27,6 +27,9 @@ class Visitor {
   visitSetExpr(_expr) { throw new Error("Method not implemented."); }
   visitThisExpr(_expr) { throw new Error("Method not implemented."); }
   visitSuperExpr(_expr) { throw new Error("Method not implemented."); }
+  visitListLiteralExpr(_expr) { throw new Error("Method not implemented."); }
+  visitIndexExpr(_expr) { throw new Error("Method not implemented."); }
+  visitIndexSetExpr(_expr) { throw new Error("Method not implemented."); }
 }
 
 /**
@@ -284,7 +287,76 @@ class Super extends Expr {
   }
 }
 
+/**
+ * A list literal.
+ * Ex: [1, "two", nil]
+ */
+class ListLiteral extends Expr {
+  /**
+   * @param {Token} bracket The opening `[`, used for error reporting.
+   * @param {Expr[]} elements
+   */
+  constructor(bracket, elements) {
+    super();
+    this.bracket = bracket;
+    this.elements = elements;
+  }
+
+  accept(visitor) {
+    return visitor.visitListLiteralExpr(this);
+  }
+}
+
+/**
+ * Subscript read.
+ * Ex: list[0], "abc"[1]
+ */
+class Index extends Expr {
+  /**
+   * @param {Expr} object
+   * @param {Token} bracket The closing `]`, used for error reporting.
+   * @param {Expr} index
+   */
+  constructor(object, bracket, index) {
+    super();
+    this.object = object;
+    this.bracket = bracket;
+    this.index = index;
+  }
+
+  accept(visitor) {
+    return visitor.visitIndexExpr(this);
+  }
+}
+
+/**
+ * Subscript assignment. Produced by the parser when it finds `=` after an Index.
+ * Ex: list[0] = "new"
+ */
+class IndexSet extends Expr {
+  /**
+   * @param {Expr} object
+   * @param {Token} bracket
+   * @param {Expr} index
+   * @param {Expr} value
+   */
+  constructor(object, bracket, index, value) {
+    super();
+    this.object = object;
+    this.bracket = bracket;
+    this.index = index;
+    this.value = value;
+  }
+
+  accept(visitor) {
+    return visitor.visitIndexSetExpr(this);
+  }
+}
+
 Expr.Visitor  = Visitor;
+Expr.ListLiteral = ListLiteral;
+Expr.Index    = Index;
+Expr.IndexSet = IndexSet;
 Expr.Super    = Super;
 Expr.Get      = Get;
 Expr.Set      = Set;

@@ -1,0 +1,7 @@
+// stdin: Marllon
+// stdin: 41
+var name = input();
+var age = num(input());
+print "Oxente, " + name + "!"; // expect: Oxente, Marllon!
+print age + 1; // expect: 42
+print input(); // expect: nil

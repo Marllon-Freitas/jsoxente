@@ -15,6 +15,8 @@
  *                            (compile-time error, exit code 65).
  * - `// runtime error: X`  → stderr must contain "Runtime Error: X [line N]",
  *                            where N is the line of the annotation (exit 70).
+ * - `// stdin: X`          → X plus a newline is fed to the program's stdin,
+ *                            in order (for testing input()).
  *
  * Usage: node tests/run.js [filter]
  */
@@ -37,11 +39,12 @@ function findTests(dir) {
 }
 
 function parseExpectations(source) {
-  const expected = { stdout: [], errors: [], runtimeError: null };
+  const expected = { stdout: [], errors: [], runtimeError: null, stdin: '' };
   source.split('\n').forEach((text, i) => {
     const line = i + 1;
     let m;
     if ((m = text.match(/\/\/ expect: ?(.*)$/))) expected.stdout.push(m[1]);
+    else if ((m = text.match(/\/\/ stdin: ?(.*)$/))) expected.stdin += m[1] + '\n';
     else if ((m = text.match(/\/\/ runtime error: (.*)$/))) {
       expected.runtimeError = `Runtime Error: ${m[1]} [line ${line}]`;
     } else if ((m = text.match(/\/\/ error: (.*)$/))) expected.errors.push(m[1]);
@@ -52,7 +55,10 @@ function parseExpectations(source) {
 function runTest(file) {
   const source = fs.readFileSync(file, 'utf8');
   const expected = parseExpectations(source);
-  const result = spawnSync(process.execPath, [ENTRY, file], { encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [ENTRY, file], {
+    encoding: 'utf8',
+    input: expected.stdin,
+  });
 
   const failures = [];
   const stdout = result.stdout.split('\n').filter((l, i, a) => !(l === '' && i === a.length - 1));

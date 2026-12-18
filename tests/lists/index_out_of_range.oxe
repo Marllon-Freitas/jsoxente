@@ -1,0 +1,2 @@
+var list = [1, 2, 3];
+print list[3]; // runtime error: Index 3 out of range for length 3.

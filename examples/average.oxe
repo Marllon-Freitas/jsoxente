@@ -1,0 +1,38 @@
+// Reads numbers (one per line) until an empty line or end of input,
+// then prints the list, the sum and the average.
+//
+//   node src/Oxente.js examples/average.oxe
+//   printf '7\n8.5\n10\n' | node src/Oxente.js examples/average.oxe
+
+fun readNumbers() {
+  var numbers = [];
+  while (true) {
+    var line = input();
+    if (line == nil or line == "") break;
+
+    var n = num(line);
+    if (n == nil) {
+      print "Oxente, '" + line + "' is not a number. Skipping.";
+    } else {
+      push(numbers, n);
+    }
+  }
+  return numbers;
+}
+
+fun sum(list) {
+  var total = 0;
+  for (var i = 0; i < len(list); i = i + 1) total = total + list[i];
+  return total;
+}
+
+print "Type numbers, one per line (empty line to finish):";
+var numbers = readNumbers();
+
+if (len(numbers) == 0) {
+  print "No numbers, no average.";
+} else {
+  print "Numbers: " + numbers;
+  print "Sum: " + sum(numbers);
+  print "Average: " + sum(numbers) / len(numbers);
+}

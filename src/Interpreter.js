@@ -7,6 +7,7 @@ const Function = require('./Function');
 const Return = require('./Return');
 const OxenteClass = require('./Class');
 const Instance = require('./Instance');
+const { defineNatives, NativeError } = require('./Natives');
 
 /**
  * Thrown by a `break` statement and caught by the nearest enclosing while loop.
@@ -33,29 +34,23 @@ class Interpreter {
      */
     this.locals = new Map();
 
-    // Define a native 'clock' function.
-    this.globals.define("clock", new class extends Callable {
-      arity() {
-        return 0;
-      }
-
-      call(_interpreter, _args) {
-        return Date.now() / 1000.0;
-      }
-
-      toString() {
-        return "<native fn>";
-      }
-    }());
+    defineNatives(this.globals, this);
   }
 
   /**
    * The main entry point for interpretation. It executes a list of statements.
    * @param {Stmt[]} statements The list of statements to execute.
    */
-  interpret(statements) {
+  interpret(statements, { echo = false } = {}) {
     try {
       for (const statement of statements) {
+        // REPL: a bare top-level expression shows its value, like `node`.
+        // nil is skipped so calling a procedure (`counter()`) stays quiet.
+        if (echo && statement instanceof Stmt.Expression) {
+          const value = this.evaluate(statement.expression);
+          if (value !== null) console.log(this.stringify(value));
+          continue;
+        }
         this.execute(statement);
       }
     } catch (error) {
@@ -199,8 +194,60 @@ class Interpreter {
       if (error instanceof RangeError) {
         throw new RuntimeError(expr.paren, "Stack overflow.");
       }
+      if (error instanceof NativeError) {
+        throw new RuntimeError(expr.paren, error.message);
+      }
       throw error;
     }
+  }
+
+  // Lists are plain JS arrays at runtime: Oxente lists are mutable,
+  // reference-typed and growable, which is exactly what Array already is.
+  visitListLiteralExpr(expr) {
+    return expr.elements.map((element) => this.evaluate(element));
+  }
+
+  visitIndexExpr(expr) {
+    const object = this.evaluate(expr.object);
+    const index = this.evaluate(expr.index);
+
+    if (Array.isArray(object)) {
+      return object[this.checkIndex(expr.bracket, object, index)];
+    }
+    if (typeof object === 'string') {
+      // Strings are immutable: reading a char is fine, assigning is not.
+      return object[this.checkIndex(expr.bracket, object, index)];
+    }
+    throw new RuntimeError(expr.bracket, "Only lists and strings can be indexed.");
+  }
+
+  visitIndexSetExpr(expr) {
+    const object = this.evaluate(expr.object);
+    const index = this.evaluate(expr.index);
+
+    if (!Array.isArray(object)) {
+      throw new RuntimeError(expr.bracket, "Only lists support index assignment.");
+    }
+    const i = this.checkIndex(expr.bracket, object, index);
+    const value = this.evaluate(expr.value);
+    object[i] = value;
+    return value;
+  }
+
+  /**
+   * Validates an index. Without this, JS would happily return `undefined`
+   * for list[99] (and `undefined` is not an Oxente value), or create holes
+   * and a huge sparse array for list[99] = 1.
+   * @returns {number}
+   */
+  checkIndex(bracket, sequence, index) {
+    if (typeof index !== 'number' || !Number.isInteger(index)) {
+      throw new RuntimeError(bracket, "Index must be an integer.");
+    }
+    if (index < 0 || index >= sequence.length) {
+      throw new RuntimeError(bracket, `Index ${index} out of range for length ${sequence.length}.`);
+    }
+    return index;
   }
   
   // Expression evaluation methods:
@@ -407,13 +454,28 @@ class Interpreter {
     return a === b;
   }
   
-  stringify(object) {
+  /**
+   * @param {any} object
+   * @param {Set<any[]>} [visiting] Lists currently being printed, to cut cycles
+   *   (`var a = []; push(a, a); print a;` prints `[[...]]` instead of
+   *   recursing forever).
+   */
+  stringify(object, visiting = new Set()) {
     if (object === null) return "nil";
     if (typeof object === 'number') {
       // String(2.0) is already "2" in JS (unlike Java's Double), but
       // String(-0) is "0", so -0 needs special handling to match jlox.
       if (Object.is(object, -0)) return "-0";
       return String(object);
+    }
+    if (Array.isArray(object)) {
+      if (visiting.has(object)) return "[...]";
+      visiting.add(object);
+      // Strings are quoted inside lists so ["1"] and [1] print differently.
+      const parts = object.map((item) =>
+        typeof item === 'string' ? JSON.stringify(item) : this.stringify(item, visiting));
+      visiting.delete(object);
+      return `[${parts.join(", ")}]`;
     }
     return String(object);
   }

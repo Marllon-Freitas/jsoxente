@@ -40,7 +40,9 @@ class ParseError extends Error {}
   breakStmt      → "break" ";" ;   // only valid inside a loop of the current function
 
   expression     → assignment ;
-  assignment     → ( call "." )? IDENTIFIER "=" assignment | ternary ;
+  assignment     → ( call "." )? IDENTIFIER "=" assignment
+                | call "[" expression "]" "=" assignment
+                | ternary ;
   ternary        → logic_or ( "?" expression ":" ternary )? ;
   logic_or       → logic_and ( "or" logic_and )* ;
   logic_and      → equality ( "and" equality )* ;
@@ -49,11 +51,12 @@ class ParseError extends Error {}
   term           → factor ( ( "-" | "+" ) factor )* ;
   factor         → unary ( ( "/" | "*" ) unary )* ;
   unary          → ( "!" | "-" ) unary | call ;
-  call           → primary ( "(" arguments? ")" | "." IDENTIFIER )* ;
+  call           → primary ( "(" arguments? ")" | "." IDENTIFIER | "[" expression "]" )* ;
   arguments      → expression ( "," expression )* ;
   primary        → NUMBER | STRING | "true" | "false" | "nil" | "this"
                 | "(" expression ")" | IDENTIFIER
-                | "super" "." IDENTIFIER ;
+                | "super" "." IDENTIFIER
+                | "[" ( expression ( "," expression )* ","? )? "]" ;
   */
 
 /**
@@ -66,11 +69,18 @@ class Parser {
    * @param {Token[]} tokens The list of tokens from the Scanner.
    * @param {function(Token, string): void} errorReporter A function to report errors.
    */
-  constructor(tokens, errorReporter) {
+  /**
+   * @param {Token[]} tokens
+   * @param {function(Token, string): void} errorReporter
+   * @param {{ repl?: boolean }} [options] In REPL mode the `;` that ends the
+   *   last statement of the line is optional.
+   */
+  constructor(tokens, errorReporter, { repl = false } = {}) {
     this.tokens = tokens;
     this.errorReporter = errorReporter;
     this.current = 0;
     this.loopDepth = 0;
+    this.repl = repl;
   }
 
   /**
@@ -171,7 +181,7 @@ class Parser {
     if (this.loopDepth == 0) {
       this.error(this.previous(), "Must be inside a loop to use 'break'.");
     }
-    this.consume(TokenType.SEMICOLON, "Expect ';' after 'break'.");
+    this.consumeStatementEnd("Expect ';' after 'break'.");
     return new Stmt.Break();
   }
 
@@ -182,7 +192,7 @@ class Parser {
       value = this.expression();
     }
 
-    this.consume(TokenType.SEMICOLON, "Expect ';' after return value.");
+    this.consumeStatementEnd("Expect ';' after return value.");
     return new Stmt.Return(keyword, value);
   }
 
@@ -280,19 +290,19 @@ class Parser {
     if (this.match(TokenType.EQUAL)) {
       initializer = this.expression();
     }
-    this.consume(TokenType.SEMICOLON, "Expect ';' after variable declaration.");
+    this.consumeStatementEnd("Expect ';' after variable declaration.");
     return new Stmt.Var(name, initializer);
   }
 
   printStatement() {
     const value = this.expression();
-    this.consume(TokenType.SEMICOLON, "Expect ';' after value.");
+    this.consumeStatementEnd("Expect ';' after value.");
     return new Stmt.Print(value);
   }
 
   expressionStatement() {
     const expr = this.expression();
-    this.consume(TokenType.SEMICOLON, "Expect ';' after expression.");
+    this.consumeStatementEnd("Expect ';' after expression.");
     return new Stmt.Expression(expr);
   }
 
@@ -316,6 +326,8 @@ class Parser {
       } else if (expr instanceof Expr.Get) {
         // a.b.c = v → everything but the last `.c` is evaluated normally.
         return new Expr.Set(expr.object, expr.name, value);
+      } else if (expr instanceof Expr.Index) {
+        return new Expr.IndexSet(expr.object, expr.bracket, expr.index, value);
       }
 
       this.error(equals, "Invalid assignment target.");
@@ -444,6 +456,10 @@ class Parser {
       } else if (this.match(TokenType.DOT)) {
         const name = this.consume(TokenType.IDENTIFIER, "Expect property name after '.'.");
         expr = new Expr.Get(expr, name);
+      } else if (this.match(TokenType.LEFT_BRACKET)) {
+        const index = this.expression();
+        const bracket = this.consume(TokenType.RIGHT_BRACKET, "Expect ']' after index.");
+        expr = new Expr.Index(expr, bracket, index);
       } else {
         break;
       }
@@ -476,6 +492,18 @@ class Parser {
 
     if (this.match(TokenType.THIS)) return new Expr.This(this.previous());
 
+    if (this.match(TokenType.LEFT_BRACKET)) {
+      const bracket = this.previous();
+      const elements = [];
+      // A trailing comma is allowed: [1, 2, 3,] — friendlier for multi-line lists.
+      while (!this.check(TokenType.RIGHT_BRACKET)) {
+        elements.push(this.expression());
+        if (!this.match(TokenType.COMMA)) break;
+      }
+      this.consume(TokenType.RIGHT_BRACKET, "Expect ']' after list elements.");
+      return new Expr.ListLiteral(bracket, elements);
+    }
+
     if (this.match(TokenType.SUPER)) {
       const keyword = this.previous();
       this.consume(TokenType.DOT, "Expect '.' after 'super'.");
@@ -504,6 +532,15 @@ class Parser {
       }
     }
     return false;
+  }
+
+  /**
+   * Consumes the `;` that ends a statement. In the REPL, typing `1 + 2` and
+   * hitting enter should just work, so a missing `;` right before EOF is OK.
+   */
+  consumeStatementEnd(message) {
+    if (this.repl && this.isAtEnd()) return;
+    this.consume(TokenType.SEMICOLON, message);
   }
 
   consume(type, message) {

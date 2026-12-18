@@ -1,0 +1,34 @@
+// str
+print str(12) + "!"; // expect: 12!
+print str(nil); // expect: nil
+print str([1, "a"]); // expect: [1, "a"]
+print len(str(1234)); // expect: 4
+
+// num
+print num("4.5") + 1; // expect: 5.5
+print num(" -3 "); // expect: -3
+print num("abc"); // expect: nil
+print num(7); // expect: 7
+
+// len
+print len("oxente"); // expect: 6
+print len([]); // expect: 0
+print len([1, 2, 3]); // expect: 3
+
+// push / pop
+var stack = [];
+push(stack, 1);
+push(stack, 2);
+print stack; // expect: [1, 2]
+print pop(stack); // expect: 2
+print stack; // expect: [1]
+
+// Building a list in a loop.
+var squares = [];
+for (var i = 1; i <= 4; i = i + 1) push(squares, i * i);
+print squares; // expect: [1, 4, 9, 16]
+
+// Natives are values too.
+print len; // expect: <native fn>
+var f = len;
+print f("abc"); // expect: 3

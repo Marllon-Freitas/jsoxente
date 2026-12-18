@@ -1,0 +1,1 @@
+pop([]); // runtime error: Can't pop from an empty list.

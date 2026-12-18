@@ -53,6 +53,18 @@ class AstPrinter {
     return `(super ${expr.method.lexeme})`;
   }
 
+  visitListLiteralExpr(expr) {
+    return this.parenthesize("list", ...expr.elements);
+  }
+
+  visitIndexExpr(expr) {
+    return this.parenthesize("[]", expr.object, expr.index);
+  }
+
+  visitIndexSetExpr(expr) {
+    return this.parenthesize("[]=", expr.object, expr.index, expr.value);
+  }
+
   visitVariableExpr(expr) {
     return expr.name.lexeme;
   }

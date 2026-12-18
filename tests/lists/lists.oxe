@@ -1,0 +1,45 @@
+var empty = [];
+print empty; // expect: []
+print [1, "two", nil, true, [3]]; // expect: [1, "two", nil, true, [3]]
+print [1, 2, 3,]; // expect: [1, 2, 3]
+
+var list = ["a", "b", "c"];
+print list[0]; // expect: a
+print list[1 + 1]; // expect: c
+
+// Index assignment is an expression and returns the value.
+print list[1] = "B"; // expect: B
+print list; // expect: ["a", "B", "c"]
+
+// Nested indexing and assignment.
+var grid = [[1, 2], [3, 4]];
+grid[1][0] = 30;
+print grid[1][0]; // expect: 30
+print grid; // expect: [[1, 2], [30, 4]]
+
+// Lists are references, like objects.
+var alias = list;
+alias[0] = "changed";
+print list[0]; // expect: changed
+print alias == list; // expect: true
+print [1] == [1]; // expect: false
+
+// Strings can be indexed (read-only).
+print "oxente"[0]; // expect: o
+
+// Works with properties and calls in the same chain.
+class Bag { init() { this.items = ["x", "y"]; } }
+print Bag().items[1]; // expect: y
+fun makeList() { return [10, 20]; }
+print makeList()[1]; // expect: 20
+
+// Concatenation with strings uses the printed form.
+print "list: " + [1, 2]; // expect: list: [1, 2]
+
+// A list that contains itself prints without recursing forever.
+var loop = [1];
+push(loop, loop);
+print loop; // expect: [1, [...]]
+
+// Lists are truthy, even empty ones (only nil and false are falsey).
+if ([]) print "empty list is truthy"; // expect: empty list is truthy
