@@ -17,7 +17,9 @@ The current implementation includes:
 * An **Interpreter** that walks the AST to execute statements and evaluate expressions, managing state across nested scopes.
 * **Functions** with closures, `return`, and a native `clock()`.
 
-Not implemented yet: logical operators `and` / `or` (ch. 9), the variable **Resolver** (ch. 11), **classes** (ch. 12) and **inheritance** (ch. 13).
+* **Logical operators** `and` / `or` with short-circuit evaluation.
+
+Not implemented yet: the variable **Resolver** (ch. 11), **classes** (ch. 12) and **inheritance** (ch. 13).
 
 ## Running
 

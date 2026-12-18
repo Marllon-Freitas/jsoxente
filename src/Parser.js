@@ -38,7 +38,9 @@ class ParseError extends Error {}
 
   expression     → assignment ;
   assignment     → IDENTIFIER "=" assignment | ternary ;
-  ternary        → equality ( "?" expression ":" ternary )? ;
+  ternary        → logic_or ( "?" expression ":" ternary )? ;
+  logic_or       → logic_and ( "or" logic_and )* ;
+  logic_and      → equality ( "and" equality )* ;
   equality       → comparison ( ( "!=" | "==" ) comparison )* ;
   comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
   term           → factor ( ( "-" | "+" ) factor )* ;
@@ -292,12 +294,33 @@ class Parser {
   }
 
   ternary() {
-    let expr = this.equality();
+    let expr = this.or();
     if (this.match(TokenType.QUESTION)) {
       const thenBranch = this.expression();
       this.consume(TokenType.COLON, "Expect ':' after then branch of conditional expression.");
       const elseBranch = this.ternary();
       expr = new Expr.Ternary(expr, thenBranch, elseBranch);
+    }
+    return expr;
+  }
+
+  // `or` binds looser than `and`, so `a or b and c` is `a or (b and c)`.
+  or() {
+    let expr = this.and();
+    while (this.match(TokenType.OR)) {
+      const operator = this.previous();
+      const right = this.and();
+      expr = new Expr.Logical(expr, operator, right);
+    }
+    return expr;
+  }
+
+  and() {
+    let expr = this.equality();
+    while (this.match(TokenType.AND)) {
+      const operator = this.previous();
+      const right = this.equality();
+      expr = new Expr.Logical(expr, operator, right);
     }
     return expr;
   }

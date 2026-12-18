@@ -1,0 +1,31 @@
+// They return the deciding operand, not a boolean.
+print "hi" or 2; // expect: hi
+print nil or "default"; // expect: default
+print 1 and 2; // expect: 2
+print false and "never"; // expect: false
+print nil and 1; // expect: nil
+
+// Truthiness: only nil and false are falsey.
+print 0 or "zero is truthy"; // expect: 0
+print "" and "empty string is truthy"; // expect: empty string is truthy
+
+// Precedence: and > or, and both are looser than comparison.
+print false or true and false; // expect: false
+print 1 < 2 and 2 < 3; // expect: true
+print nil or 1 == 1; // expect: true
+
+// Short-circuit: the right side is not evaluated when the left decides.
+var calls = 0;
+fun touch(v) { calls = calls + 1; return v; }
+print true or touch(1); // expect: true
+print false and touch(2); // expect: false
+print calls; // expect: 0
+print false or touch(3); // expect: 3
+print calls; // expect: 1
+
+// Works as a condition and inside the ternary.
+if (nil or true) print "if ok"; // expect: if ok
+print true and nil ? "yes" : "no"; // expect: no
+
+// Undefined name on the right is never looked up if short-circuited.
+print true or undefinedThing; // expect: true

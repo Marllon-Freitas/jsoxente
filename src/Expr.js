@@ -22,6 +22,7 @@ class Visitor {
   visitVariableExpr(_expr) { throw new Error("Method not implemented."); }
   visitAssignExpr(_expr) { throw new Error("Method not implemented."); }
   visitCallExpr(_expr) { throw new Error("Method not implemented."); }
+  visitLogicalExpr(_expr) { throw new Error("Method not implemented."); }
 }
 
 /**
@@ -178,6 +179,28 @@ class Call extends Expr {
   }
 }
 
+/**
+ * Represents a short-circuiting logical operation (`and` / `or`).
+ * Kept separate from Binary because the right operand may never be evaluated.
+ * Ex: a or "default"
+ */
+class Logical extends Expr {
+  /**
+   * @param {Expr} left
+   * @param {Token} operator The `and` or `or` token.
+   * @param {Expr} right
+   */
+  constructor(left, operator, right) {
+    super();
+    this.left = left;
+    this.operator = operator;
+    this.right = right;
+  }
+
+  accept(visitor) {
+    return visitor.visitLogicalExpr(this);
+  }
+}
 
 Expr.Visitor  = Visitor;
 Expr.Assign   = Assign;
@@ -188,5 +211,6 @@ Expr.Unary    = Unary;
 Expr.Ternary  = Ternary;
 Expr.Variable = Variable;
 Expr.Call     = Call;
+Expr.Logical  = Logical;
 
 module.exports = Expr;

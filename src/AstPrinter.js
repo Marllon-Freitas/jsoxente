@@ -33,6 +33,10 @@ class AstPrinter {
     return this.parenthesize("?:", expr.condition, expr.thenBranch, expr.elseBranch);
   }
 
+  visitLogicalExpr(expr) {
+    return this.parenthesize(expr.operator.lexeme, expr.left, expr.right);
+  }
+
   visitVariableExpr(expr) {
     return expr.name.lexeme;
   }

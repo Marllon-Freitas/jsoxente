@@ -235,6 +235,20 @@ class Interpreter {
     return null;
   }
 
+  visitLogicalExpr(expr) {
+    const left = this.evaluate(expr.left);
+
+    // Short-circuit: return the left operand itself (not a boolean) when it
+    // already decides the result, and never evaluate the right side.
+    if (expr.operator.type === TokenType.OR) {
+      if (this.isTruthy(left)) return left;
+    } else {
+      if (!this.isTruthy(left)) return left;
+    }
+
+    return this.evaluate(expr.right);
+  }
+
   visitTernaryExpr(expr) {
     const condition = this.evaluate(expr.condition);
     if (this.isTruthy(condition)) {
