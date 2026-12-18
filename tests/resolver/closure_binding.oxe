@@ -1,0 +1,14 @@
+// The classic bug from chapter 11. Without the Resolver, the second call
+// printed "block": the closure looked `a` up dynamically and found the newer
+// declaration. With static resolution it always binds to the same `a`.
+var a = "global";
+{
+  fun showA() {
+    print a;
+  }
+
+  showA(); // expect: global
+  var a = "block";
+  showA(); // expect: global
+  print a; // expect: block
+}

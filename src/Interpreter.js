@@ -23,6 +23,13 @@ class Interpreter {
     this.runtimeError = runtimeErrorReporter;
     this.globals = new Environment();
     this.environment = this.globals;
+    /**
+     * Resolution results: for each local Variable/Assign node, how many
+     * environments up its binding lives. Keyed by the AST node object itself
+     * (identity), so two `a` in different places never collide.
+     * @type {Map<Expr, number>}
+     */
+    this.locals = new Map();
 
     // Define a native 'clock' function.
     this.globals.define("clock", new class extends Callable {
@@ -161,12 +168,34 @@ class Interpreter {
   // Expression evaluation methods:
   visitAssignExpr(expr) {
     const value = this.evaluate(expr.value);
-    this.environment.assign(expr.name, value);
+    const distance = this.locals.get(expr);
+    if (distance !== undefined) {
+      this.environment.assignAt(distance, expr.name, value);
+    } else {
+      this.globals.assign(expr.name, value);
+    }
     return value;
   }
 
   visitVariableExpr(expr) {
-    return this.environment.get(expr.name);
+    return this.lookUpVariable(expr.name, expr);
+  }
+
+  /**
+   * Called by the Resolver for every local variable reference.
+   * @param {Expr} expr
+   * @param {number} depth
+   */
+  resolve(expr, depth) {
+    this.locals.set(expr, depth);
+  }
+
+  lookUpVariable(name, expr) {
+    const distance = this.locals.get(expr);
+    if (distance !== undefined) {
+      return this.environment.getAt(distance, name.lexeme);
+    }
+    return this.globals.get(name);
   }
 
   visitLiteralExpr(expr) {

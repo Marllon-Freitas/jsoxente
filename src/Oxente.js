@@ -5,6 +5,7 @@ const readline = require('readline');
 const Scanner = require('./Scanner');
 const Parser = require('./Parser');
 const Interpreter = require('./Interpreter');
+const Resolver = require('./Resolver');
 const TokenType = require('./TokenType');
 const Token = require('./Token');
 
@@ -73,6 +74,13 @@ function run(source) {
   const parser = new Parser(tokens, error);
   const statements = parser.parse();
 
+  // Stop on syntax errors: the AST may be incomplete.
+  if (hadError) return;
+
+  const resolver = new Resolver(interpreter, error);
+  resolver.resolve(statements);
+
+  // Stop on resolution errors too: never run code we know is wrong.
   if (hadError) return;
 
   interpreter.interpret(statements);

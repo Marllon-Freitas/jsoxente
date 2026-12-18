@@ -16,10 +16,10 @@ The current implementation includes:
 * A **Parser** that builds an **Abstract Syntax Tree (AST)**, correctly handling precedence and error recovery.
 * An **Interpreter** that walks the AST to execute statements and evaluate expressions, managing state across nested scopes.
 * **Functions** with closures, `return`, and a native `clock()`.
-
 * **Logical operators** `and` / `or` with short-circuit evaluation.
+* A **Resolver** pass (static scope resolution) that binds every local variable lexically and reports `var a = a;`, duplicate locals and top-level `return` as compile errors.
 
-Not implemented yet: the variable **Resolver** (ch. 11), **classes** (ch. 12) and **inheritance** (ch. 13).
+Not implemented yet: **classes** (ch. 12) and **inheritance** (ch. 13).
 
 ## Running
 

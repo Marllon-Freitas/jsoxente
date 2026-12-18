@@ -1,0 +1,45 @@
+// Shadowing and assignment hit the right environment.
+var a = "outer";
+{
+  var a = "inner";
+  {
+    a = "inner changed";
+    print a; // expect: inner changed
+  }
+  print a; // expect: inner changed
+}
+print a; // expect: outer
+
+// Closures capture by reference, at the right depth.
+fun makeAdder(n) {
+  var total = 0;
+  fun add() {
+    total = total + n;
+    return total;
+  }
+  return add;
+}
+var add2 = makeAdder(2);
+add2();
+print add2(); // expect: 4
+
+// Local recursive function.
+{
+  fun fact(n) {
+    if (n <= 1) return 1;
+    return n * fact(n - 1);
+  }
+  print fact(5); // expect: 120
+}
+
+// Globals can still be redeclared and used before definition inside functions.
+fun useLater() { return later; }
+var later = "defined after";
+print useLater(); // expect: defined after
+var later = "redeclared";
+print later; // expect: redeclared
+
+// for-loop variable is local to the loop.
+var i = "global i";
+for (var i = 0; i < 1; i = i + 1) print i; // expect: 0
+print i; // expect: global i

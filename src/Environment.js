@@ -60,6 +60,39 @@ class Environment {
     
     throw new RuntimeError(name, `Undefined variable '${name.lexeme}'.`);
   }
+
+  /**
+   * Returns the environment exactly `distance` hops up the chain.
+   * The Resolver guarantees it exists and holds the variable.
+   * @param {number} distance
+   * @returns {Environment}
+   */
+  ancestor(distance) {
+    let environment = this;
+    for (let i = 0; i < distance; i++) {
+      environment = environment.enclosing;
+    }
+    return environment;
+  }
+
+  /**
+   * Reads a resolved local variable, without searching the chain.
+   * @param {number} distance
+   * @param {string} name
+   */
+  getAt(distance, name) {
+    return this.ancestor(distance).values.get(name);
+  }
+
+  /**
+   * Assigns a resolved local variable, without searching the chain.
+   * @param {number} distance
+   * @param {Token} name
+   * @param {any} value
+   */
+  assignAt(distance, name, value) {
+    this.ancestor(distance).values.set(name.lexeme, value);
+  }
 }
 
 module.exports = Environment;
