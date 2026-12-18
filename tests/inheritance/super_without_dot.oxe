@@ -1,0 +1,4 @@
+class A { m() {} }
+class B < A {
+  m() { var s = super; } // error: [line 3] Error at ';': Expect '.' after 'super'.
+}

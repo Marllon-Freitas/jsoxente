@@ -9,20 +9,26 @@ const Instance = require('./Instance');
 class OxenteClass extends Callable {
   /**
    * @param {string} name
+   * @param {OxenteClass | null} superclass
    * @param {Map<string, Function>} methods
    */
-  constructor(name, methods) {
+  constructor(name, superclass, methods) {
     super();
     this.name = name;
+    this.superclass = superclass;
     this.methods = methods;
   }
 
   /**
+   * Looks up a method on this class, then walks up the superclass chain.
+   * Subclass methods are found first, which is what makes overriding work.
    * @param {string} name
    * @returns {Function | null}
    */
   findMethod(name) {
-    return this.methods.has(name) ? this.methods.get(name) : null;
+    if (this.methods.has(name)) return this.methods.get(name);
+    if (this.superclass !== null) return this.superclass.findMethod(name);
+    return null;
   }
 
   arity() {

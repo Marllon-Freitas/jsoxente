@@ -1,0 +1,58 @@
+class Doughnut {
+  cook() {
+    print "Fry until golden brown.";
+  }
+}
+
+// Inherited method.
+class BostonCream < Doughnut {}
+BostonCream().cook(); // expect: Fry until golden brown.
+
+// Override + super call.
+class Glazed < Doughnut {
+  cook() {
+    super.cook();
+    print "Dip in glaze.";
+  }
+}
+Glazed().cook();
+// expect: Fry until golden brown.
+// expect: Dip in glaze.
+
+// Inherited init, and fields set by it.
+class Base {
+  init(name) { this.name = name; }
+  describe() { return "I am " + this.name; }
+}
+class Derived < Base {}
+print Derived("derived").describe(); // expect: I am derived
+
+// Overridden init that delegates to super.init.
+class Named < Base {
+  init(name, title) {
+    super.init(name);
+    this.title = title;
+  }
+  describe() { return super.describe() + ", the " + this.title; }
+}
+print Named("Ana", "brave").describe(); // expect: I am Ana, the brave
+
+// Multi-level chain.
+class A { who() { return "A"; } }
+class B < A {}
+class C < B {}
+print C().who(); // expect: A
+
+// `this` inside an inherited method is still the subclass instance.
+class Animal { speak() { return this.sound(); } }
+class Dog < Animal { sound() { return "woof"; } }
+print Dog().speak(); // expect: woof
+
+// A super method pulled off still knows its object.
+class Greeter { hello() { return "hello " + this.who; } }
+class Friend < Greeter {
+  init() { this.who = "friend"; }
+  getHello() { return super.hello; }
+}
+var h = Friend().getHello();
+print h(); // expect: hello friend

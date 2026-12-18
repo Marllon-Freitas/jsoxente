@@ -1,0 +1,23 @@
+// The test that shows why `super` can't be "the superclass of this":
+// for a C instance, this.class = C, its superclass is B, and B.method would
+// call super.method on B again, forever. `super` must be the superclass of
+// the class where the method is *written* (here, B's super is A).
+class A {
+  method() {
+    print "A method";
+  }
+}
+
+class B < A {
+  method() {
+    print "B method";
+  }
+
+  test() {
+    super.method();
+  }
+}
+
+class C < B {}
+
+C().test(); // expect: A method

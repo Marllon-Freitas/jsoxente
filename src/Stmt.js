@@ -195,11 +195,15 @@ class Var extends Stmt {
 class Class extends Stmt {
   /**
    * @param {Token} name The class name.
+   * @param {Expr.Variable | null} superclass The `< Base` part, if any.
+   *   Stored as a Variable expression so the Resolver/Interpreter can
+   *   resolve and evaluate it like any other variable reference.
    * @param {Function[]} methods Method declarations (Stmt.Function nodes).
    */
-  constructor(name, methods) {
+  constructor(name, superclass, methods) {
     super();
     this.name = name;
+    this.superclass = superclass;
     this.methods = methods;
   }
 

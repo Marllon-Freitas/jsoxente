@@ -26,6 +26,7 @@ class Visitor {
   visitGetExpr(_expr) { throw new Error("Method not implemented."); }
   visitSetExpr(_expr) { throw new Error("Method not implemented."); }
   visitThisExpr(_expr) { throw new Error("Method not implemented."); }
+  visitSuperExpr(_expr) { throw new Error("Method not implemented."); }
 }
 
 /**
@@ -262,7 +263,29 @@ class This extends Expr {
   }
 }
 
+/**
+ * A superclass method access. `super` alone is not an expression: it is
+ * always followed by `.method`.
+ * Ex: super.cook
+ */
+class Super extends Expr {
+  /**
+   * @param {Token} keyword The `super` token.
+   * @param {Token} method The method name after the dot.
+   */
+  constructor(keyword, method) {
+    super();
+    this.keyword = keyword;
+    this.method = method;
+  }
+
+  accept(visitor) {
+    return visitor.visitSuperExpr(this);
+  }
+}
+
 Expr.Visitor  = Visitor;
+Expr.Super    = Super;
 Expr.Get      = Get;
 Expr.Set      = Set;
 Expr.This     = This;

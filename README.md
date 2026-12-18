@@ -6,11 +6,9 @@ This project is a personal study of interpreter architecture. Its structure and 
 
 ## Project Status
 
-🚧 **In Development...** 🚧
+✅ **Feature-complete with jlox** (chapters 4–13 of the book), plus a few extras from the chapter challenges: block comments, the ternary operator `?:`, `break`, string concatenation with any value, and a division-by-zero error.
 
-The language is now **Turing-complete** and features a set of control flow statements, including conditionals (`if-else`), loops (`for`, `while`), and loop control (`break`).
-
-The current implementation includes:
+The implementation includes:
 
 * A **Scanner (Lexer)** that breaks the source code into a stream of tokens.
 * A **Parser** that builds an **Abstract Syntax Tree (AST)**, correctly handling precedence and error recovery.
@@ -19,8 +17,25 @@ The current implementation includes:
 * **Logical operators** `and` / `or` with short-circuit evaluation.
 * A **Resolver** pass (static scope resolution) that binds every local variable lexically and reports `var a = a;`, duplicate locals and top-level `return` as compile errors.
 * **Classes** with fields, methods, bound `this` and `init` constructors.
+* **Inheritance** (`class B < A`) with method lookup up the chain and statically bound `super.method()`.
 
-Not implemented yet: **inheritance** and `super` (ch. 13).
+## A taste of Oxente
+
+```
+class Doughnut {
+  init(flavor) { this.flavor = flavor; }
+  cook() { print "Frying a " + this.flavor + " doughnut."; }
+}
+
+class Glazed < Doughnut {
+  cook() {
+    super.cook();
+    print "Dipping it in glaze.";
+  }
+}
+
+Glazed("chocolate").cook();
+```
 
 ## Running
 

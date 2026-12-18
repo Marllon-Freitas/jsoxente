@@ -14,7 +14,7 @@ class ParseError extends Error {}
                 | varDecl
                 | statement ;
 
-  classDecl      → "class" IDENTIFIER "{" function* "}" ;
+  classDecl      → "class" IDENTIFIER ( "<" IDENTIFIER )? "{" function* "}" ;
 
   statement      → exprStmt
                 | ifStmt
@@ -52,7 +52,8 @@ class ParseError extends Error {}
   call           → primary ( "(" arguments? ")" | "." IDENTIFIER )* ;
   arguments      → expression ( "," expression )* ;
   primary        → NUMBER | STRING | "true" | "false" | "nil" | "this"
-                | "(" expression ")" | IDENTIFIER ;
+                | "(" expression ")" | IDENTIFIER
+                | "super" "." IDENTIFIER ;
   */
 
 /**
@@ -105,6 +106,13 @@ class Parser {
 
   classDeclaration() {
     const name = this.consume(TokenType.IDENTIFIER, "Expect class name.");
+
+    let superclass = null;
+    if (this.match(TokenType.LESS)) {
+      this.consume(TokenType.IDENTIFIER, "Expect superclass name.");
+      superclass = new Expr.Variable(this.previous());
+    }
+
     this.consume(TokenType.LEFT_BRACE, "Expect '{' before class body.");
 
     // Methods are written like functions, minus the `fun` keyword.
@@ -114,7 +122,7 @@ class Parser {
     }
 
     this.consume(TokenType.RIGHT_BRACE, "Expect '}' after class body.");
-    return new Stmt.Class(name, methods);
+    return new Stmt.Class(name, superclass, methods);
   }
 
   function(kind) {
@@ -467,6 +475,13 @@ class Parser {
     }
 
     if (this.match(TokenType.THIS)) return new Expr.This(this.previous());
+
+    if (this.match(TokenType.SUPER)) {
+      const keyword = this.previous();
+      this.consume(TokenType.DOT, "Expect '.' after 'super'.");
+      const method = this.consume(TokenType.IDENTIFIER, "Expect superclass method name.");
+      return new Expr.Super(keyword, method);
+    }
 
     if (this.match(TokenType.IDENTIFIER)) {
       return new Expr.Variable(this.previous());

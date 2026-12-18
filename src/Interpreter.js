@@ -80,18 +80,37 @@ class Interpreter {
   }
 
   visitClassStmt(stmt) {
-    // Two-step define/assign (like the book) lets methods refer to the class
-    // by name; it also keeps the door open for `super` in chapter 13.
+    let superclass = null;
+    if (stmt.superclass !== null) {
+      superclass = this.evaluate(stmt.superclass);
+      if (!(superclass instanceof OxenteClass)) {
+        throw new RuntimeError(stmt.superclass.name, "Superclass must be a class.");
+      }
+    }
+
+    // Two-step define/assign lets methods refer to the class by name.
     this.environment.define(stmt.name.lexeme, null);
+
+    // With a superclass, wrap the methods' closure in an extra environment
+    // holding `super`. It's bound once per class (not per instance), because
+    // `super` depends on where the method is *written*, not on the object.
+    if (superclass !== null) {
+      this.environment = new Environment(this.environment);
+      this.environment.define("super", superclass);
+    }
 
     const methods = new Map();
     for (const method of stmt.methods) {
-      // Methods close over the environment where the class is declared.
       const func = new Function(method, this.environment, method.name.lexeme === "init");
       methods.set(method.name.lexeme, func);
     }
 
-    const klass = new OxenteClass(stmt.name.lexeme, methods);
+    const klass = new OxenteClass(stmt.name.lexeme, superclass, methods);
+
+    if (superclass !== null) {
+      this.environment = this.environment.enclosing;
+    }
+
     this.environment.assign(stmt.name, klass);
     return null;
   }
@@ -305,6 +324,22 @@ class Interpreter {
   visitThisExpr(expr) {
     // `this` is resolved exactly like a variable named "this".
     return this.lookUpVariable(expr.keyword, expr);
+  }
+
+  visitSuperExpr(expr) {
+    // Environments around a method body of a subclass, inside out:
+    //   body → { this } (from bind) → { super } (from visitClassStmt) → ...
+    // The Resolver gave us the distance to `super`; `this` is one hop closer.
+    const distance = this.locals.get(expr);
+    const superclass = this.environment.getAt(distance, "super");
+    const object = this.environment.getAt(distance - 1, "this");
+
+    const method = superclass.findMethod(expr.method.lexeme);
+    if (method === null) {
+      throw new RuntimeError(expr.method, `Undefined property '${expr.method.lexeme}'.`);
+    }
+    // Start the lookup at the superclass, but keep `this` as the real object.
+    return method.bind(object);
   }
 
   visitLogicalExpr(expr) {

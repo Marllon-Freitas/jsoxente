@@ -29,6 +29,7 @@ const FunctionType = Object.freeze({
 const ClassType = Object.freeze({
   NONE: 'NONE',
   CLASS: 'CLASS',
+  SUBCLASS: 'SUBCLASS',
 });
 
 class Resolver {
@@ -89,6 +90,19 @@ class Resolver {
     this.declare(stmt.name);
     this.define(stmt.name);
 
+    if (stmt.superclass !== null) {
+      if (stmt.name.lexeme === stmt.superclass.name.lexeme) {
+        this.errorReporter(stmt.superclass.name, "A class can't inherit from itself.");
+      }
+      this.currentClass = ClassType.SUBCLASS;
+      // The superclass name is an ordinary variable reference.
+      this.resolve(stmt.superclass);
+
+      // Mirrors the `super` Environment the Interpreter creates.
+      this.beginScope();
+      this.scopes[this.scopes.length - 1].set("super", true);
+    }
+
     // An implicit scope holding `this`, wrapping every method. At runtime
     // Function.bind creates the matching Environment.
     this.beginScope();
@@ -102,6 +116,7 @@ class Resolver {
     }
 
     this.endScope();
+    if (stmt.superclass !== null) this.endScope();
     this.currentClass = enclosingClass;
   }
 
@@ -168,6 +183,17 @@ class Resolver {
   visitThisExpr(expr) {
     if (this.currentClass === ClassType.NONE) {
       this.errorReporter(expr.keyword, "Can't use 'this' outside of a class.");
+      return;
+    }
+    this.resolveLocal(expr, expr.keyword);
+  }
+
+  visitSuperExpr(expr) {
+    if (this.currentClass === ClassType.NONE) {
+      this.errorReporter(expr.keyword, "Can't use 'super' outside of a class.");
+      return;
+    } else if (this.currentClass !== ClassType.SUBCLASS) {
+      this.errorReporter(expr.keyword, "Can't use 'super' in a class with no superclass.");
       return;
     }
     this.resolveLocal(expr, expr.keyword);

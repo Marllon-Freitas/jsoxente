@@ -49,6 +49,10 @@ class AstPrinter {
     return "this";
   }
 
+  visitSuperExpr(expr) {
+    return `(super ${expr.method.lexeme})`;
+  }
+
   visitVariableExpr(expr) {
     return expr.name.lexeme;
   }
